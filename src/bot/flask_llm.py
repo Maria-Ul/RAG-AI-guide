@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify
-from src.rag.rag_guide import get_data, get_retriever, get_chain, get_retrieval_chain, chat
+from src.rag.rag_guide import (get_data, get_retriever, 
+get_chain, get_retrieval_chain, chat, load_db)
 
 app = Flask(__name__)
 
@@ -62,11 +63,12 @@ def generate_text():
 
 if __name__ == '__main__':
     # Инициализация RAG-агента
-    print('Initializing RAG agent...')
-    train_dataset = get_data()
-    print('Dataset loaded')
+    # print('Initializing RAG agent...')
+    # train_dataset = get_data()
+    # print('Dataset loaded')
 
-    retriever = get_retriever(train_dataset)
+    # retriever = get_retriever(train_dataset)
+    retriever = load_db()
     print('Retriever initialized')
 
     document_chain = get_chain()

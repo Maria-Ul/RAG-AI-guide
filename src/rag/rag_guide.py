@@ -98,8 +98,23 @@ def get_retriever(train_dataset):
     faiss_cosine = process_data(train_dataset, embedding_model_name, chunk_size, chunk_overlap_scale)
     if not faiss_cosine:
         raise ValueError("FAISS index creation failed.")
-    print('get  faiss')
+    print('get faiss')
     return faiss_cosine.as_retriever(k=top_k)
+
+
+def load_db():
+    top_k = 4
+    embedding_model_name = 'cointegrated/rubert-tiny2'
+
+    embeddings = HuggingFaceEmbeddings(
+        model_name=embedding_model_name,
+        multi_process=True,
+        encode_kwargs={"normalize_embeddings": True}
+    )
+
+    new_db = FAISS.load_local("/content/drive/MyDrive/AI_TalentHub/index", embeddings, 
+                              allow_dangerous_deserialization = True)
+    return new_db.as_retriever(k=top_k)
 
 
 def chat(user_input, retrieval_chain, history=False):
