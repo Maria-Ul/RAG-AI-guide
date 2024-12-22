@@ -14,6 +14,10 @@ from langchain_community.utilities.openweathermap import OpenWeatherMapAPIWrappe
 from langchain.agents import load_tools
 from langchain_community.tools import DuckDuckGoSearchRun
 
+from langchain_community.vectorstores import FAISS
+from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain.schema import Document
+
 import os
 from typing import List
 
@@ -168,13 +172,21 @@ def get_osm_data(place: str) -> OSMResult:
         return OSMResult(name="", address="", latitude=0, longitude=0, nearby=[],tags={},
                          message=f"Ошибка при запросе OSM: {str(e)}")
 
-#
+
 class InteractiveTourGuide:
-    def __init__(self, llm, tools, system_prompt):
+    def __init__(self, llm, system_prompt, faiss_index_path):
         self.memory = ConversationBufferMemory(
             memory_key="chat_history",
             return_messages=True
         )
+
+        # Загрузка FAISS-индекса
+        self.faiss_index = FAISS.load_local(
+            folder_path=faiss_index_path,
+            embeddings=HuggingFaceEmbeddings(model_name="cointegrated/rubert-tiny2"),
+            allow_dangerous_deserialization=True
+        )
+        self.retriever = self.faiss_index.as_retriever(k=5)  # TOP_K=5
 
         # Инициализация всех инструментов
         self.tavily_search = TavilySearchResults(max_results=2)
@@ -209,6 +221,10 @@ class InteractiveTourGuide:
         self.chat_history.append(HumanMessage(content=context))
 
         try:
+            # Извлекаем релевантный контекст с помощью ретривера
+            retrieved_docs = self.retriever.get_relevant_documents(user_input)
+            retrieved_text = "\n\n".join([doc.page_content for doc in retrieved_docs])
+            print('retrieved_text: ', retrieved_text, '\n')
             # Получаем предыдущий контекст из памяти
             memory_variables = self.memory.load_memory_variables({})
             previous_context = memory_variables.get("chat_history", [])
@@ -216,6 +232,9 @@ class InteractiveTourGuide:
             # Объединяем текущий запрос с историей
             full_context = previous_context + self.chat_history
 
+            # Объединяем с текстами из FAISS-индекса
+            full_context.append(HumanMessage(content=f"Контекст из базы знаний:\n{retrieved_text}"))
+            print('FULL_CONTEXT: ', full_context, '\n')
             result = self.agent.invoke({"messages": full_context})
 
             # Сохраняем результат в память и историю
@@ -270,11 +289,9 @@ if __name__ == "__main__":
     # Инициализация LLM (например, GigaChat)
     API_TOKEN = ""  # Укажите токен API
     MODEL_NAME = "GigaChat"
-    SYSTEM_PROMPT = """Ты экскурсовод.
-    Твоя задача, рассказать интересный, познавательный и достоверный рассказ про указанное пользователем место!
-    Составляй маршруты и рассказывай истории. Учитывай контекст диалога.
-    Основывай свои ответы на информации из tools.
-    Если запрос пользователя не связан с тематикой экскурсий, не отвечай ему"""
+    # Задайте путь к сохранённому FAISS-индексу
+    FAISS_INDEX_PATH = "/faiss"
+
     # Инициализация клиентов и модели
     model = GigaChat(
         credentials=API_TOKEN,
@@ -283,7 +300,7 @@ if __name__ == "__main__":
         verify_ssl_certs=False
     )
     # Создание экземпляра гида
-    tour_guide = InteractiveTourGuide(llm=model, tools=[], system_prompt=SYSTEM_PROMPT)
+    tour_guide = InteractiveTourGuide(llm=model, system_prompt=SYSTEM_PROMPT, faiss_index_path=FAISS_INDEX_PATH)
 
     print("Добро пожаловать в интерактивный гид! Напишите 'выход' для завершения.")
     print("Доступные команды:")
