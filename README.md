@@ -43,4 +43,10 @@ t.me/ultrapro14maxtripbot
 
    t.me/ultrapro14maxtripbot
 
+5. **Метрики:**
+
+   Completeness: 0.9
    
+   Accuracy: 0.9
+
+
