@@ -49,4 +49,7 @@ t.me/ultrapro14maxtripbot
    
    Accuracy: 0.9
 
+6. **Demo:**
+
+   [Demo](https://github.com/Maria-Ul/RAG-AI-guide/blob/main/demo_gif.gif)
 
