@@ -3,7 +3,7 @@ AI-Guide: Путешествия с использованием RAG
 
 ## Ссылка на бот
 
-[Перейти к боту в Telegram](t.me/ultrapro14maxtripbot)
+t.me/ultrapro14maxtripbot
 
 ## Установка
 
@@ -41,7 +41,6 @@ AI-Guide: Путешествия с использованием RAG
    python -m src.bot.bot
    ```
 
-   [Перейти к боту в Telegram](t.me/ultrapro14maxtripbot)
-
+   t.me/ultrapro14maxtripbot
 
    
