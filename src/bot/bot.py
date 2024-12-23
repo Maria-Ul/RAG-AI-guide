@@ -1,12 +1,15 @@
+import json
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters.command import Command
 import asyncio
 import aiohttp
-# from config import *
-import os
+
 # Токен бота
 #  t.me/ultrapro14maxtripbot
-BOT_TOKEN = str(os.getenv('BOT_TOKEN'))
+
+with open('./configs/config.json', 'r', encoding='utf-8') as f:
+        config = json.load(f)
+BOT_TOKEN = config['BOT_TOKEN']
 
 bot = Bot(BOT_TOKEN)
 dp = Dispatcher()
@@ -27,16 +30,8 @@ async def post_request(url, data):
 # Обработчик команды '/start'
 @dp.message(Command('start'))
 async def start(message: types.Message):
-    await message.reply("Welcome! How can I help you today?")
+    await message.reply("Добро пожаловать в интерактивный гид!\nВведите место или запрос: ")
 
-# # Обработчик для получения сообщений и отправки их на сервер
-# @dp.message()
-# async def answer(message: types.Message):
-#     data = {"question": message.text}  # Формируем данные для запроса
-#     received_answer = asyncio.create_task(post_request(url, data))  # Отправляем запрос асинхронно
-#     response_json = await received_answer  # Ожидаем ответа от сервера
-#     answer_text = response_json.get("text", "Sorry, something went wrong.")
-#     await message.reply(answer_text)  # Отправляем полученный ответ
 @dp.message()
 async def answer(message: types.Message):
     data = {"question": message.text}  # Формируем данные для запроса

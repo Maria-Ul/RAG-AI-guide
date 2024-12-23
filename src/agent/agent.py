@@ -1,8 +1,12 @@
+import os
+from typing import List
+import json
+
 from langchain.tools import tool
 from langchain_gigachat.chat_models import GigaChat
 from pydantic import BaseModel, Field
 import requests
-from utils.data_caching import load_from_cache, save_to_cache
+from src.agent.utils.data_caching import load_from_cache, save_to_cache
 from langgraph.prebuilt import create_react_agent
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain.memory import ConversationBufferMemory
@@ -16,19 +20,22 @@ from langchain_community.tools import DuckDuckGoSearchRun
 
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain.schema import Document
 
-import os
-from typing import List
 
-# Настройка переменных окружения
-os.environ["LANGCHAIN_TRACING_V2"] = "true"
-os.environ["LANGCHAIN_API_KEY"] = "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"
-os.environ["TAVILY_API_KEY"] = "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"
+with open('./configs/config.json', 'r', encoding='utf-8') as f:
+        config = json.load(f)
+        GIGA_API_TOKEN = config["giga_chat_api_token"] # Укажите токен API
+        
+        # Задайте путь к сохранённому FAISS-индексу
+        FAISS_INDEX_PATH = config["faiss_index_path"]
+        # Настройка переменных окружения
+        os.environ["LANGCHAIN_TRACING_V2"] = config["LANGCHAIN_TRACING_V2"]
+        os.environ["LANGCHAIN_API_KEY"] = config["LANGCHAIN_API_KEY"]
+        os.environ["TAVILY_API_KEY"] = config["TAVILY_API_KEY"]
 
-# Также добавьте другие необходимые ключи API
-os.environ["OPENWEATHERMAP_API_KEY"] = "8cc52cc254ee0872f8d11d1790701c6b"
-os.environ["OPENTRIPMAP_API_KEY"] = "5ae2e3f221c38a28845f05b64d31947c669d2f87e5a4e8fd485debd7"
+        # Также добавьте другие необходимые ключи API
+        os.environ["OPENWEATHERMAP_API_KEY"] = config["OPENWEATHERMAP_API_KEY"]
+        OPENTRIPMAP_API_KEY =config["OPENTRIPMAP_API_KEY"]
 
 # Класс результата OSM
 class OSMResult(BaseModel):
@@ -64,7 +71,6 @@ def get_nearby_attractions(latitude: float, longitude: float, radius: int = 1000
         longitude: долгота исходной точки из get_osm_data
         radius: радиус поиска в метрах (по умолчанию 1000)
     """
-    API_KEY = "5ae2e3f221c38a28845f05b64d31947c669d2f87e5a4e8fd485debd7"  # Замените на ваш ключ API
 
     # Проверяем кэш
     cache_key = f"opentripmap_{latitude}_{longitude}_{radius}"
@@ -78,7 +84,7 @@ def get_nearby_attractions(latitude: float, longitude: float, radius: int = 1000
         "lon": longitude,
         "lat": latitude,
         "limit": 10,  # Ограничиваем количество результатов
-        "apikey": API_KEY
+        "apikey": OPENTRIPMAP_API_KEY
     }
 
     try:
@@ -284,48 +290,16 @@ SYSTEM_PROMPT = """Ты опытный экскурсовод-эксперт с 
 Всегда проверяй достоверность информации через доступные инструменты и указывай источники.
 Если информация противоречива или недостоверна, честно сообщай об этом.
 """
-# === Основной скрипт ===
-if __name__ == "__main__":
-    # Инициализация LLM (например, GigaChat)
-    API_TOKEN = ""  # Укажите токен API
-    MODEL_NAME = "GigaChat"
-    # Задайте путь к сохранённому FAISS-индексу
-    FAISS_INDEX_PATH = "/faiss"
 
+
+def load_guide():
     # Инициализация клиентов и модели
     model = GigaChat(
-        credentials=API_TOKEN,
+        credentials=GIGA_API_TOKEN,
         scope="GIGACHAT_API_PERS",
-        model=MODEL_NAME,
+        model="GigaChat",
         verify_ssl_certs=False
     )
     # Создание экземпляра гида
     tour_guide = InteractiveTourGuide(llm=model, system_prompt=SYSTEM_PROMPT, faiss_index_path=FAISS_INDEX_PATH)
-
-    print("Добро пожаловать в интерактивный гид! Напишите 'выход' для завершения.")
-    print("Доступные команды:")
-    print("- 'очистить' - очистить историю диалога")
-    print("- 'помощь' - показать доступные команды")
-
-    user_preferences = input("Введите ваши предпочтения (через запятую): ").split(",")
-
-    while True:
-        user_query = input("\nВведите место или запрос: ").strip().lower()
-
-        if user_query == "выход":
-            print("Спасибо за использование гида! До свидания!")
-            break
-        elif user_query == "очистить":
-            tour_guide.clear_memory()
-            print("История диалога очищена!")
-            continue
-        elif user_query == "помощь":
-            print("Доступные команды:")
-            print("- 'выход' - завершить работу")
-            print("- 'очистить' - очистить историю диалога")
-            print("- 'помощь' - показать это сообщение")
-            continue
-
-        response = tour_guide.run(user_query, user_preferences)
-        print("\nОтвет гида:")
-        print(response)
+    return tour_guide

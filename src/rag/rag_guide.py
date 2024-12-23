@@ -117,12 +117,8 @@ def load_db():
     return new_db.as_retriever(k=top_k)
 
 
-def chat(user_input, retrieval_chain, history=False):
+def chat(user_input, retrieval_chain):
     print(f"User input: {user_input}")
-    chat_history = [
-        SystemMessage(content="You're a useful assistant. Follow the user's commands, clarify the missing data.")
-    ]
-
     try:
         result = retrieval_chain.invoke(
             {
@@ -131,12 +127,7 @@ def chat(user_input, retrieval_chain, history=False):
                 ],
             }
         )
-        print(f"Result from retrieval chain: {result}")
-        if history:
-            chat_history.append(HumanMessage(content=user_input))
-            chat_history.append(AIMessage(content=result["answer"]))
-        print(f"result : {result['answer']} type {type(result['answer'])}")
-        print(f"Bot: {result['answer']}")
+
         return result['answer']
     except Exception as e:
         print(f"Error: {str(e)}")
